@@ -168,3 +168,15 @@ input,select,textarea{font-size:max(16px,1em)}
 .reduce-motion .plus-proj,.reduce-motion .plus-ko i{display:none}
 #plusHud .plus-dmg{top:150%}
 #plusHud .plus-combo{top:auto;bottom:-.9rem}
+
+/* ── Magnetar (estrella de neutrones) del contador de racha ── */
+.stat .magnetar{display:inline-grid;place-items:center;width:17px;height:17px;flex:none;line-height:0}
+.stat .magnetar svg{width:17px;height:17px;overflow:visible;display:block}
+.stat .magnetar .mg-spin{transform-origin:12px 12px;animation:mgSpin 7s linear infinite}
+.stat .magnetar .mg-glow{transform-origin:12px 12px;animation:mgPulse 2.4s ease-in-out infinite}
+@keyframes mgSpin{to{transform:rotate(360deg)}}
+@keyframes mgPulse{50%{opacity:.5;transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){
+  .stat .magnetar .mg-spin,.stat .magnetar .mg-glow{animation:none}
+}
+.reduce .stat .magnetar .mg-spin,.reduce .stat .magnetar .mg-glow{animation:none!important}

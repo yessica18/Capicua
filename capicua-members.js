@@ -199,14 +199,6 @@
       h += '<button class="mem-code-btn">Canjear</button>';
       h += '</div></div>';
 
-      /* Demo notice */
-      h += '<div class="mem-demo">';
-      h += '<strong>Modo demostracion:</strong> el pago es simulado y no se cobra dinero real. ';
-      h += 'Para cobrar de verdad (Nequi, PSE o tarjeta con Wompi) hace falta un servidor que confirme cada pago; ';
-      h += 'mientras tanto la membresia se guarda solo en este navegador. ';
-      h += 'Datos minimos segun la Ley 1581 de 2012: no pedimos documentos ni datos de pago.';
-      h += '</div>';
-
       /* Badges */
       h += '<div class="mem-badges">';
       h += '<h3 class="mem-badges-title">Tus insignias <span class="mem-badge-count">' + earned.length + ' de ' + BADGES.length + '</span></h3>';

@@ -24,7 +24,7 @@
     { head: "Explorar",   routes: ["universo", "historia", "sabios", "consejo", "codice", "bestiario", "buscar"] },
     { head: "Jugar",      routes: ["juegos", "duelos", "acuario"] },
     { head: "Comunidad",  routes: ["comunidad", "foro", "mentores"] },
-    { head: "Mi espacio", routes: ["perfil", "avatar", "recompensas", "membresias", "calendario", "novedades"] }
+    { head: "Mi espacio", routes: ["perfil", "avatar", "recompensas", "membresias", "calendario"] }
   ];
 
   /* Rutas que NO se muestran en ningun menu por ser

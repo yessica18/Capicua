@@ -690,6 +690,11 @@
 
       var html = '<div class="mascota-page">';
       html += '<h2 class="h2">Mascotas</h2>';
+      html += '<div class="note small" style="margin:.2rem 0 1rem">';
+      html += '<strong>Como ganar mascotas:</strong> cada mascota se adopta con monedas <b>&pi;</b>, que ganas resolviendo lecciones, ejercicios y juegos. ';
+      html += 'La primera del Acuario (Pez Neon) y la de la Selva de primates (Loro) son gratis. ';
+      html += 'Toca una mascota, pulsa su precio en &pi; para adoptarla, actívala y súbela de nivel con Alimentar, Jugar y Entrenar.';
+      html += '</div>';
 
       /* Habitat tabs */
       html += '<div class="tabs">';
