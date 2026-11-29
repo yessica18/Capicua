@@ -235,20 +235,87 @@ ${message}`;
  * Guía pedagógica local de asistencia (claramente señalada como local, nunca simulando ser IA)
  */
 function generateLocalPedagogicalGuide(query, studentName, mode, courseContext) {
-  const q = (query || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const norm = (t) => String(t || '').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const q = norm(query);
+  if (!q.trim()) return guiaGenerica(studentName, mode);
 
-  if (/baldor|producto notable|cuadrado|area/.test(q)) {
-    return `En la asignatura **Álgebra de Baldor y Geométrica**, recuerda que el producto notable **(a + b)² = a² + 2ab + b²** corresponde al área de un cuadrado de lado (a+b) compuesto por un cuadrado de área a², dos rectángulos de área ab y un cuadrado de área b².`;
-  }
-  if (/factorizar|diferencia|cuadrados/.test(q)) {
-    return `Para factorizar una **diferencia de cuadrados a² - b² = (a+b)(a-b)**, visualiza un cuadrado grande a² al que le sustraes una esquina b². Al cortar y reacomodar la figura en L, se forma un rectángulo de base (a+b) y altura (a-b).`;
-  }
-  if (/completar|completacion|al-jwarizmi|cuadratica/.test(q)) {
-    return `Para resolver **x² + bx = c**, el método geométrico de Al-Jwarizmi añade dos rectángulos de ancho b/2 sobre el cuadrado x². La esquina que completa el cuadrado perfecto mide (b/2)². Por eso sumas **(b/2)²** a ambos lados.`;
+  // Palabras utiles de la pregunta (se descartan las vacias y las muy cortas).
+  const VACIAS = new Set(['como','que','cual','para','por','con','los','las','del','una','uno',
+    'esto','esta','este','puedo','hago','hacer','ayuda','porfa','favor','sobre','cuando','donde',
+    'si','no','de','el','la','en','un','y','o','a','me','mi','se','es','al','lo','su','mas']);
+  const palabras = q.split(/[^a-z0-9]+/).filter(w => w.length > 2 && !VACIAS.has(w));
+  if (!palabras.length) return guiaGenerica(studentName, mode);
+
+  // Familias de sinonimos: asi "factorizo", "factorizacion" o "factores"
+  // encuentran el mismo tema que "factorizar".
+  const FAMILIAS = [
+    ['factoriz', 'factor', 'descompon'],
+    ['cuadrad', 'cuadratic', 'binomi', 'trinomi'],
+    ['deriv', 'pendiente', 'tangente', 'razon de cambio', 'limite'],
+    ['integr', 'antideriv', 'riemann', 'area bajo'],
+    ['matri', 'vector', 'determinante', 'autovalor', 'eigen', 'lineal'],
+    ['fuerza', 'newton', 'acelera', 'energia', 'cinemat', 'movimiento', 'masa'],
+    ['ecuacion', 'sistema', 'incognita', 'despej'],
+    ['area', 'volumen', 'geometr', 'figura']
+  ];
+  const expandido = new Set(palabras);
+  palabras.forEach(w => FAMILIAS.forEach(fam => {
+    if (fam.some(r => w.startsWith(r) || r.startsWith(w))) fam.forEach(r => expandido.add(r));
+  }));
+
+  const puntua = (texto) => {
+    const t = norm(texto);
+    let p = 0;
+    expandido.forEach(w => { if (w.length > 2 && t.includes(w)) p += (palabras.includes(w) ? 2 : 1); });
+    return p;
+  };
+
+  // Se recorre toda la base de conocimiento, no solo tres casos sueltos.
+  let mejor = null;
+  for (const id of Object.keys(CAPICUA_KNOWLEDGE_BASE)) {
+    const asig = CAPICUA_KNOWLEDGE_BASE[id];
+    const bonus = (courseContext === id) ? 1 : 0;
+
+    (asig.topics || []).forEach(t => {
+      const base = puntua(t.topic) * 3 + puntua(t.formula) + puntua(t.geometricProof);
+      // El bonus de asignatura solo cuenta si YA hubo coincidencia real:
+      // de lo contrario un saludo como "hola" activaria un tema al azar.
+      const p = base > 0 ? base + bonus : 0;
+      if (p > 0 && (!mejor || p > mejor.p)) {
+        mejor = { p, texto:
+          `**${t.topic}** (${asig.name})\n\n` +
+          `Fórmula: **${t.formula}**\n\n` +
+          `${t.geometricProof}` +
+          (t.baldorRef ? `\n\nReferencia: ${t.baldorRef}.` : '')
+        };
+      }
+    });
+
+    if (asig.coreFormula) {
+      const base = puntua(asig.name) * 3 + puntua(asig.description) * 2 +
+                   puntua(asig.coreFormula) + puntua(asig.intuition);
+      const p = base > 0 ? base + bonus : 0;
+      if (p > 0 && (!mejor || p > mejor.p)) {
+        mejor = { p, texto:
+          `**${asig.name}**\n\n` +
+          `Fórmula clave: **${asig.coreFormula}**\n\n` +
+          `${asig.intuition}`
+        };
+      }
+    }
   }
 
+  if (mejor) {
+    return `${mejor.texto}\n\nRevisa tu ejercicio con esto y, si quieres, resuélvelo paso a paso en la pizarra.`;
+  }
+  return guiaGenerica(studentName, mode);
+}
+
+function guiaGenerica(studentName, mode) {
   return `Guía de apoyo para **${studentName}** (Modo: ${mode}): Identifica qué datos te da el problema, cuál es la incógnita y qué teorema o fórmula conecta estos conceptos. Puedes repasar las lecciones interactivas de la plataforma mientras se restablece la conexión de IA.`;
 }
+
 
 module.exports = {
   PEDAGOGICAL_MODES,
