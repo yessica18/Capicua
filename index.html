@@ -51,33 +51,50 @@
     } catch (e) {}
   }
 
-  var puente = {
-    get length() {
-      var n = 0; for (var k in buffer) n++;
-      try { return LS.length + n; } catch (e) { return n; }
-    },
-    key: function (i) {
-      var ks = Object.keys(buffer);
-      try {
-        var reales = [];
-        for (var j = 0; j < LS.length; j++) reales.push(LS.key(j));
-        ks = reales.concat(ks.filter(function (k) { return reales.indexOf(k) < 0; }));
-      } catch (e) {}
-      return i >= 0 && i < ks.length ? ks[i] : null;
-    },
-    getItem: function (k) {
-      if (k in buffer) return buffer[k];
-      try { return LS.getItem(k); } catch (e) { return null; }
-    },
-    setItem: function (k, v) {
-      // Aceptar es la unica escritura que si persiste de inmediato.
-      if (k === CLAVE && String(v) === "1") { volcar(); return; }
-      if (k === CLAVE) return;    // "Rechazar" no deja rastro en disco.
-      buffer[k] = String(v);
-    },
-    removeItem: function (k) { delete buffer[k]; },
-    clear: function () { buffer = Object.create(null); }
-  };
+  var puente = {};
+
+  // Las claves guardadas se exponen como propiedades propias, igual que
+  // en un localStorage real, para que Object.keys() y for..in sigan
+  // devolviendo claves y no los nombres de estos metodos.
+  function claves() {
+    var ks = [];
+    try { for (var j = 0; j < LS.length; j++) ks.push(LS.key(j)); } catch (e) {}
+    for (var k in buffer) if (ks.indexOf(k) < 0) ks.push(k);
+    return ks;
+  }
+  function espejo() {
+    Object.keys(puente).forEach(function (k) { delete puente[k]; });
+    claves().forEach(function (k) {
+      puente[k] = (k in buffer) ? buffer[k] : (function () {
+        try { return LS.getItem(k); } catch (e) { return null; }
+      })();
+    });
+  }
+
+  function metodo(nombre, fn) {
+    Object.defineProperty(puente, nombre, {
+      value: fn, enumerable: false, writable: false, configurable: true
+    });
+  }
+
+  metodo("key", function (i) { var ks = claves(); return (i >= 0 && i < ks.length) ? ks[i] : null; });
+  metodo("getItem", function (k) {
+    if (k in buffer) return buffer[k];
+    try { return LS.getItem(k); } catch (e) { return null; }
+  });
+  metodo("setItem", function (k, v) {
+    // Aceptar es la unica escritura que si persiste de inmediato.
+    if (k === CLAVE && String(v) === "1") { volcar(); return; }
+    if (k === CLAVE) return;    // "Rechazar" no deja rastro en disco.
+    buffer[k] = String(v);
+    espejo();
+  });
+  metodo("removeItem", function (k) { delete buffer[k]; espejo(); });
+  metodo("clear", function () { buffer = Object.create(null); espejo(); });
+  Object.defineProperty(puente, "length", {
+    get: function () { return claves().length; }, enumerable: false, configurable: true
+  });
+  espejo();
 
   try {
     Object.defineProperty(window, "localStorage", {
