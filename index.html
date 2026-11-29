@@ -4,6 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CAPICÚA – Aprende matemáticas jugando</title>
+
+<!-- ─────────────────────────────────────────────────────────────
+     COMPUERTA DE CONSENTIMIENTO (P0.4 / Ley 1581 de 2012)
+
+     El banner pregunta antes de guardar, pero la aplicacion escribia
+     en localStorage desde el primer segundo, antes de que la persona
+     respondiera. Esto lo corrige sin tocar los 35 sitios del codigo
+     que usan localStorage: se envuelve el propio localStorage.
+
+       - Si ya acepto  -> todo funciona exactamente igual que antes.
+       - Si no ha respondido o rechazo -> lo que se guarda vive solo
+         en memoria: la sesion funciona completa (progreso, avatar,
+         racha) pero no queda NADA en el disco.
+       - Si mas tarde acepta -> lo acumulado en memoria se vuelca a
+         localStorage, asi que no pierde el avance de esa sesion.
+
+     Va en linea y al principio del <head> a proposito: tiene que
+     estar activa antes de que cualquier otro script se ejecute.
+     ───────────────────────────────────────────────────────────── -->
+<script>
+(function () {
+  "use strict";
+  var LS;
+  try { LS = window.localStorage; if (!LS) return; } catch (e) { return; }
+
+  var CLAVE = "capicua-consent";
+  function acepto() {
+    try { return LS.getItem(CLAVE) === "1"; } catch (e) { return false; }
+  }
+  if (acepto()) return;           // Ya dio permiso: no se envuelve nada.
+
+  var buffer = Object.create(null); // Lo que se guardaria, en memoria.
+
+  function volcar() {              // Al aceptar, pasa memoria -> disco.
+    try {
+      LS.setItem(CLAVE, "1");
+      for (var k in buffer) { try { LS.setItem(k, buffer[k]); } catch (e) {} }
+    } catch (e) {}
+    buffer = Object.create(null);
+    try { delete window.localStorage; } catch (e) {}
+    try {
+      Object.defineProperty(window, "localStorage", {
+        value: LS, configurable: true, writable: false
+      });
+    } catch (e) {}
+  }
+
+  var puente = {
+    get length() {
+      var n = 0; for (var k in buffer) n++;
+      try { return LS.length + n; } catch (e) { return n; }
+    },
+    key: function (i) {
+      var ks = Object.keys(buffer);
+      try {
+        var reales = [];
+        for (var j = 0; j < LS.length; j++) reales.push(LS.key(j));
+        ks = reales.concat(ks.filter(function (k) { return reales.indexOf(k) < 0; }));
+      } catch (e) {}
+      return i >= 0 && i < ks.length ? ks[i] : null;
+    },
+    getItem: function (k) {
+      if (k in buffer) return buffer[k];
+      try { return LS.getItem(k); } catch (e) { return null; }
+    },
+    setItem: function (k, v) {
+      // Aceptar es la unica escritura que si persiste de inmediato.
+      if (k === CLAVE && String(v) === "1") { volcar(); return; }
+      if (k === CLAVE) return;    // "Rechazar" no deja rastro en disco.
+      buffer[k] = String(v);
+    },
+    removeItem: function (k) { delete buffer[k]; },
+    clear: function () { buffer = Object.create(null); }
+  };
+
+  try {
+    Object.defineProperty(window, "localStorage", {
+      value: puente, configurable: true
+    });
+  } catch (e) { /* Si el navegador no deja, se queda el comportamiento normal. */ }
+})();
+</script>
 <meta name="description" content="Plataforma educativa gratuita tipo videojuego 3D para aprender matemáticas, física e ingeniería desde cero: lecciones, batallas, juegos de tablas del 1 al 1000, sudokus, duelos y la tutora Capi con IA.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 
