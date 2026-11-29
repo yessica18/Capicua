@@ -7,6 +7,7 @@
 
 const https = require('https');
 const config = require('./config');
+const solver = require('./capi-solver');
 
 // Modos pedagógicos admitidos
 const PEDAGOGICAL_MODES = {
@@ -217,8 +218,32 @@ ${message}`;
     }
   }
 
-  // 2. Si no hay API Key o falló la conexión:
-  // CUMPLIMIENTO ESTRICTO: Informar con honestidad y nunca fingir que es IA real
+  // 2. Sin API Key o con la conexión caída, Capi NO se queda muda.
+  // RM-01: el aprendizaje esencial nunca puede bloquearse.
+
+  // 2a. Motor matemático determinista: si el ejercicio es de los que
+  // sabe resolver con certeza (factorizar, ecuaciones, derivadas), lo
+  // resuelve paso a paso. No es IA ni lo finge: es matemática exacta,
+  // verificada antes de responder.
+  try {
+    const solucion = solver.resolver(message);
+    if (solucion) {
+      return {
+        ok: true,
+        text: solver.formatear(solucion, studentName),
+        source: 'motor-matematico',
+        offline: true,
+        solved: true,
+        tipo: solucion.tipo,
+        mode: cleanMode
+      };
+    }
+  } catch (e) {
+    console.warn('[CAPI] El motor matemático no pudo con esta pregunta:', e.message);
+  }
+
+  // 2b. Si no es un ejercicio resoluble, se entrega la guía conceptual
+  // y se dice con honestidad que la IA no está disponible.
   const localGuide = generateLocalPedagogicalGuide(message, studentName, cleanMode, courseContext);
 
   return {
