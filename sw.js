@@ -1,5 +1,5 @@
 // CAPICÚA — Service worker: abre al instante en visitas repetidas y funciona sin conexión.
-// Todas las rutas son relativas para que funcione bajo https://capicuamath.netlify.app/
+// Todas las rutas son relativas para que funcione bajo https://capicua.tech/
 const V = 'capicua-2.9.0';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'capicua-plus.css?v=2.1.0', 'capicua-plus.js?v=2.1.0', 'marca/capia-icono.svg', 'marca/icon-192.png'];
 self.addEventListener('install', (e) => {
