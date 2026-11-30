@@ -151,6 +151,20 @@ const server = http.createServer(async (req, res) => {
 
   // 4. STATIC FILE SERVING
   // -------------------------------------------------------------
+  // Carpetas que nunca deben servirse como archivo publico: son
+  // codigo fuente del backend, esquemas de base de datos, etc.
+  const BLOCKED_PREFIXES = ['/server/', '/sql/', '/netlify/', '/.git/', '/.env'];
+  if (BLOCKED_PREFIXES.some(prefix => pathname.startsWith(prefix)) || pathname === '/README.md') {
+    const notFoundPath = path.join(BASE_DIR, '404.html');
+    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+    if (fs.existsSync(notFoundPath)) {
+      fs.createReadStream(notFoundPath).pipe(res);
+    } else {
+      res.end('404 No Encontrado - CAPICÚA 888');
+    }
+    return;
+  }
+
   let reqPath = pathname === '/' ? '/index.html' : pathname;
   let filePath = path.normalize(path.join(BASE_DIR, reqPath));
 
