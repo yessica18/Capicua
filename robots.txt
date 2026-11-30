@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /.netlify/
+Disallow: /server/
+Disallow: /sql/
 
-Sitemap: https://capicua.com/sitemap.xml
+Sitemap: https://capicua.tech/sitemap.xml
