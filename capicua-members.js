@@ -59,25 +59,25 @@
 
     /* ── INSIGNIAS ── */
     const BADGES = [
-      {id:"contragolpe", name:"Primer contragolpe", icon:"⚡", desc:"Devolver un ataque enemigo", color:"#00e5ff"},
-      {id:"reflejos",    name:"Reflejos de acero",  icon:"⚔️",  desc:"Devolver 50 ataques",       color:"#42a5f5"},
-      {id:"relampago",   name:"Relampago",           icon:"⚡", desc:"Diez respuestas en menos de 5 s", color:"#ffeb3b"},
-      {id:"intocable",   name:"Intocable",           icon:"💎", desc:"Terminar una leccion sin golpe", color:"#76ff03"},
-      {id:"muralla",     name:"Muralla",             icon:"🛡️", desc:"Cinco lecciones sin perder vida",  color:"#ff9800"},
-      {id:"sabio",       name:"Bajo el ala del sabio",icon:"🧙", desc:"Vinculo nivel 3 con un mentor",  color:"#ce93d8"},
-      {id:"aprendiz",    name:"Aprendiz veloz",      icon:"📚", desc:"Completar 10 lecciones",  color:"#4fc3f7"},
-      {id:"explorador",  name:"Explorador",          icon:"🧭", desc:"Visitar todos los mundos",  color:"#a5d6a7"},
-      {id:"persistente", name:"Persistente",         icon:"🔥", desc:"Racha de 7 dias",  color:"#ff7043"},
-      {id:"dedicado",    name:"Dedicado",            icon:"⭐", desc:"Racha de 30 dias",  color:"#ffd54f"},
-      {id:"estratega",   name:"Estratega",           icon:"🎯", desc:"Ganar 5 duelos",  color:"#e040fb"},
-      {id:"creador",     name:"Creador",             icon:"🎨", desc:"Personalizar avatar completo",  color:"#f48fb1"},
-      {id:"cientifico",  name:"Cientifico",          icon:"🔬", desc:"Completar 3 laboratorios",  color:"#80cbc4"},
-      {id:"maestro",     name:"Maestro",             icon:"👑", desc:"Alcanzar nivel 25",  color:"#ffd700"},
-      {id:"leyenda",     name:"Leyenda",             icon:"🏆", desc:"Derrotar al jefe final",  color:"#ff6e40"},
-      {id:"coleccionista",name:"Coleccionista",      icon:"🗃️", desc:"Obtener 50 cofres",  color:"#9575cd"},
-      {id:"social",      name:"Social",              icon:"🤝", desc:"Agregar 5 amigos",  color:"#4dd0e1"},
-      {id:"perfeccion",  name:"Perfeccion",          icon:"💯", desc:"100 % en un examen",  color:"#e6ee9c"},
-      {id:"guardian",    name:"Guardian",             icon:"🌟", desc:"Completar todas las misiones",  color:"#fff176"}
+      {id:"contragolpe", name:"Eco de Luz",                icon:"\u2728", desc:"Devolver un ataque enemigo \u00b7 La luz que rebota en el polvo y vuelve a verse a\u00f1os despu\u00e9s", color:"#00e5ff"},
+      {id:"reflejos",    name:"P\u00falsar de Milisegundo",     icon:"\u23f1\ufe0f", desc:"Devolver 50 ataques \u00b7 Una estrella del tama\u00f1o de una ciudad girando 700 veces por segundo", color:"#42a5f5"},
+      {id:"relampago",   name:"R\u00e1faga R\u00e1pida de Radio",   icon:"\u26a1", desc:"Diez respuestas en menos de 5 s \u00b7 En un milisegundo suelta la energ\u00eda que el Sol da en tres d\u00edas", color:"#ffeb3b"},
+      {id:"intocable",   name:"Vac\u00edo de Bo\u00f6tes",           icon:"\u26ab", desc:"Terminar una lecci\u00f3n sin recibir un golpe \u00b7 330 millones de a\u00f1os luz de casi nada", color:"#b388ff"},
+      {id:"muralla",     name:"Gran Muralla de H\u00e9rcules", icon:"\ud83e\uddf1", desc:"Cinco lecciones sin perder vida \u00b7 La estructura m\u00e1s grande que conocemos", color:"#80cbc4"},
+      {id:"sabio",       name:"Estrella Cefeida",          icon:"\ud83d\udd2d", desc:"V\u00ednculo nivel 3 con un mentor \u00b7 Late con un ritmo exacto y por eso sirve de gu\u00eda", color:"#ce93d8"},
+      {id:"veloz",       name:"Estrella de Hipervelocidad", icon:"\ud83d\udcab", desc:"Completar 10 lecciones \u00b7 Expulsada tan r\u00e1pido que escapa de la galaxia entera", color:"#4fc3f7"},
+      {id:"explorador",  name:"\u02bbOumuamua",                icon:"\ud83e\udea8", desc:"Visitar todos los mundos \u00b7 El primer visitante de otro sistema solar", color:"#a5d6a7"},
+      {id:"persistente", name:"Enana Roja",                icon:"\ud83d\udd34", desc:"Racha de 7 d\u00edas \u00b7 Arde tan despacio que vivir\u00e1 billones de a\u00f1os", color:"#ff8a65"},
+      {id:"dedicado",    name:"Estrella de Matusal\u00e9n",   icon:"\ud83d\udd6f\ufe0f", desc:"Racha de 30 d\u00edas \u00b7 Casi tan antigua como el propio universo", color:"#ffd54f"},
+      {id:"estratega",   name:"Honda Gravitacional",       icon:"\ud83c\udf00", desc:"Ganar 5 duelos \u00b7 Usar la gravedad de un planeta para salir disparado sin gastar combustible", color:"#9fa8da"},
+      {id:"creador",     name:"Nebulosa Planetaria",       icon:"\ud83c\udf38", desc:"Personalizar tu avatar por completo \u00b7 Una estrella esculpiendo su propia figura", color:"#f48fb1"},
+      {id:"cientifico",  name:"Voorwerp de Hanny",         icon:"\ud83d\udd2c", desc:"Completar 3 laboratorios \u00b7 Lo descubri\u00f3 una maestra de escuela mirando im\u00e1genes de galaxias", color:"#81d4fa"},
+      {id:"maestro",     name:"Bl\u00e1zar",                   icon:"\ud83d\udc51", desc:"Alcanzar el nivel 25 \u00b7 Un n\u00facleo gal\u00e1ctico que apunta su chorro justo hacia nosotros", color:"#ffb74d"},
+      {id:"leyenda",     name:"T Coronae Borealis",        icon:"\ud83c\udfc6", desc:"Derrotar al jefe final \u00b7 La nova que vuelve a estallar cada 80 a\u00f1os", color:"#ffd700"},
+      {id:"coleccionista", name:"Cintur\u00f3n de Kuiper",    icon:"\ud83e\udea8", desc:"Obtener 50 cofres \u00b7 Un almac\u00e9n helado con millones de cuerpos guardados", color:"#90caf9"},
+      {id:"social",      name:"Las Pl\u00e9yades",             icon:"\ud83e\udd1d", desc:"Agregar 5 amigos \u00b7 Hermanas nacidas de la misma nube, viajando juntas", color:"#b39ddb"},
+      {id:"perfeccion",  name:"Kepler 11145123",           icon:"\u2b55", desc:"100 % en un examen \u00b7 El objeto natural m\u00e1s perfectamente redondo jam\u00e1s medido", color:"#e6ee9c"},
+      {id:"guardian",    name:"Gran Atractor",             icon:"\ud83c\udf0c", desc:"Completar todas las misiones \u00b7 Algo inmenso que arrastra hacia s\u00ed a miles de galaxias", color:"#fff176"}
     ];
 
     /* ── HELPERS ── */
