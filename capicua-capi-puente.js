@@ -61,6 +61,23 @@
     } catch (e) { return "Aventurero"; }
   }
 
+  /**
+   * Resuelve con el motor matematico que corre en el propio navegador.
+   * Es el ultimo recurso cuando el backend no responde, y hace que
+   * factorizar, resolver ecuaciones o derivar funcionen siempre.
+   */
+  function resolverAqui(mensaje, opciones) {
+    try {
+      var S = window.CapSolver;
+      if (!S || !S.resolver) return null;
+      var sol = S.resolver(mensaje);
+      if (!sol) return null;
+      var texto = S.formatear(sol);
+      if (typeof opciones.onText === "function") { try { opciones.onText(texto); } catch (e) {} }
+      return { text: texto, offline: true, source: "motor-local" };
+    } catch (e) { return null; }
+  }
+
   /** Proveedor con la misma firma que esperaba el codigo original. */
   async function proveedorBackend(entrada, opciones) {
     opciones = opciones || {};
@@ -86,14 +103,22 @@
       });
     } catch (err) {
       clearTimeout(reloj);
-      // Sin red o cancelado por tiempo: se informa con el codigo que el
-      // resto de la app ya sabe traducir a un mensaje amable.
+      // Sin red: antes de rendirse, Capi intenta resolverlo aqui mismo.
+      var local = resolverAqui(datos.message, opciones);
+      if (local) return local;
       throw { code: err && err.name === "AbortError" ? "timeout" : "offline" };
     }
     clearTimeout(reloj);
 
     if (resp.status === 429) throw { code: "rate_limited" };
-    if (!resp.ok) throw { code: "unavailable", status: resp.status };
+    if (!resp.ok) {
+      // El backend no esta (404 sin funciones, 500, etc.). El motor
+      // matematico vive tambien en el navegador, asi que el ejercicio
+      // se resuelve igual: RM-01, el aprendizaje no depende de la red.
+      var local2 = resolverAqui(datos.message, opciones);
+      if (local2) return local2;
+      throw { code: "unavailable", status: resp.status };
+    }
 
     var data;
     try { data = await resp.json(); } catch (e) { throw { code: "unavailable" }; }

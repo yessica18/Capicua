@@ -377,6 +377,12 @@ function formatear(sol, nombre) {
   return out;
 }
 
-module.exports = { resolver: resolver, formatear: formatear, factorizar: factorizar,
-                   resolverEcuacion: resolverEcuacion, derivar: derivar,
-                   leerPolinomio: leerPolinomio, escribirPolinomio: escribirPolinomio };
+var API = { resolver: resolver, formatear: formatear, factorizar: factorizar,
+            resolverEcuacion: resolverEcuacion, derivar: derivar,
+            leerPolinomio: leerPolinomio, escribirPolinomio: escribirPolinomio };
+
+// Sirve igual en el servidor y en el navegador. Asi Capi puede
+// resolver ejercicios aunque el backend no este disponible: el
+// aprendizaje esencial nunca depende de que haya red (RM-01).
+if (typeof module !== "undefined" && module.exports) module.exports = API;
+if (typeof window !== "undefined") window.CapSolver = API;
