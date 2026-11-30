@@ -9,6 +9,11 @@ const https = require('https');
 const config = require('./config');
 const solver = require('./capi-solver');
 
+// Modelo vigente de Gemini Flash (oct-2026: el 3.7 quedo obsoleto en
+// favor del 3.8). Se puede cambiar sin tocar codigo con la variable
+// de entorno GEMINI_MODEL, para no quedar atados a esta version.
+const MODELO_GEMINI = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+
 // Modos pedagógicos admitidos
 const PEDAGOGICAL_MODES = {
   aprender: 'Aprender: Enseñanza conceptual desde cero con analogías e intuición geométrica.',
@@ -152,29 +157,38 @@ ${message}`;
         { role: 'user', parts: [{ text: systemPrompt + '\n\n' + studentContext }] }
       ];
 
-      if (Array.isArray(history)) {
+      // El historial llega en dos formatos segun quien llame:
+      // {sender,text} desde la app y {role,content} desde el puente del
+      // navegador. Se aceptan los dos y se descarta lo que venga vacio,
+      // porque un turno sin texto hace fallar la peticion.
+      if (Array.isArray(history) && history.length) {
         history.slice(-6).forEach(h => {
-          contents.push({
-            role: h.sender === 'capi' ? 'model' : 'user',
-            parts: [{ text: h.text }]
-          });
+          if (!h) return;
+          const texto = h.text || h.content || '';
+          if (!String(texto).trim()) return;
+          const esCapi = h.sender === 'capi' || h.role === 'assistant' || h.role === 'model';
+          contents.push({ role: esCapi ? 'model' : 'user', parts: [{ text: String(texto) }] });
         });
+      }
+
+      // La API nueva rechaza una peticion que termine en turno del
+      // modelo, asi que el ultimo turno siempre es del estudiante.
+      const ultimo = contents[contents.length - 1];
+      if (!ultimo || ultimo.role !== 'user') {
         contents.push({ role: 'user', parts: [{ text: message }] });
       }
 
+      // Desde Gemini 3.6 en adelante temperature, topP y topK estan
+      // deprecados: se ignoran y en modelos futuros devuelven error.
       const bodyData = JSON.stringify({
         contents,
-        generationConfig: {
-          temperature: cleanMode === 'resolver' ? 0.3 : 0.65,
-          maxOutputTokens: 750,
-          topP: 0.85
-        }
+        generationConfig: { maxOutputTokens: 750 }
       });
 
       const responseText = await new Promise((resolve, reject) => {
         const req = https.request({
           hostname: 'generativelanguage.googleapis.com',
-          path: `/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+          path: `/v1beta/models/${MODELO_GEMINI}:generateContent?key=${apiKey}`,
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -207,7 +221,7 @@ ${message}`;
       return {
         ok: true,
         text: responseText,
-        source: 'gemini-1.5-flash',
+        source: MODELO_GEMINI,
         mode: cleanMode,
         courseContext: courseContext,
         offline: false
