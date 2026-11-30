@@ -40,8 +40,34 @@ const PLANS_CATALOG = {
   }
 };
 
-// Cache for processed event IDs (in-memory idempotency check)
-const processedWebhooks = new Set();
+// Cache for processed event IDs (in-memory idempotency check, capped)
+const processedWebhooks = new Map();
+const MAX_TRACKED_WEBHOOKS = 500;
+const MAX_EVENT_AGE_MS = 5 * 60 * 1000; // anti-replay: 5 minutos
+
+function markProcessed(id) {
+  if (!id) return;
+  processedWebhooks.set(id, Date.now());
+  if (processedWebhooks.size > MAX_TRACKED_WEBHOOKS) {
+    const oldest = processedWebhooks.keys().next().value;
+    processedWebhooks.delete(oldest);
+  }
+}
+
+function checksumsMatch(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function readPath(data, dottedPath) {
+  return String(dottedPath).split('.').reduce(
+    (acc, key) => (acc == null ? undefined : acc[key]),
+    data
+  );
+}
 
 function createCheckoutSession(params) {
   const { planId, period = 'monthly', currency = 'COP', userId } = params;
@@ -91,48 +117,60 @@ function createCheckoutSession(params) {
   };
 }
 
+/**
+ * Verifica un evento de webhook de Wompi. Fail-closed (RM-11): sin
+ * secreto configurado, sin firma completa, sin timestamp valido o
+ * con un checksum que no coincide, el evento se RECHAZA (lanza error)
+ * en vez de aceptarse "por si acaso". Nunca se activa una membresia
+ * a partir de un evento no verificado criptograficamente.
+ */
 function verifyWebhook(body) {
   if (!body || typeof body !== 'object') {
     throw new Error('Payload de webhook inválido');
   }
 
-  // Idempotency check
-  const eventId = body.id || (body.data && body.data.transaction && body.data.transaction.id);
-  if (eventId && processedWebhooks.has(eventId)) {
-    return {
-      received: true,
-      duplicate: true,
-      note: 'Evento ya procesado previamente'
-    };
+  // 1. El secreto DEBE existir.
+  const eventsSecret = config.wompi.eventsSecret;
+  if (!eventsSecret) {
+    throw new Error('Verificación de pagos no disponible (WOMPI_EVENTS_SECRET no configurado)');
   }
 
-  // Wompi transaction updated event
+  // 2. La firma DEBE venir completa.
+  const signature = body.signature;
+  if (!signature || !signature.checksum || !Array.isArray(signature.properties)) {
+    throw new Error('Firma requerida');
+  }
+  if (!body.timestamp) {
+    throw new Error('Timestamp requerido');
+  }
+
+  // 3. Anti-replay: el evento no puede ser viejo.
+  const tsMs = Number(body.timestamp) * 1000;
+  if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > MAX_EVENT_AGE_MS) {
+    throw new Error('Evento expirado');
+  }
+
+  // 4. Recalcular el checksum tal como lo define Wompi, en tiempo constante.
+  const concat =
+    signature.properties.map(p => {
+      const v = readPath(body.data, p);
+      return v === undefined || v === null ? '' : String(v);
+    }).join('') + body.timestamp + eventsSecret;
+  const computedChecksum = crypto.createHash('sha256').update(concat).digest('hex');
+
+  if (!checksumsMatch(computedChecksum, signature.checksum)) {
+    throw new Error('Firma criptográfica de webhook Wompi no válida.');
+  }
+
+  // ── A partir de aquí el evento está verificado. ──
+  const eventId = body.id || `${body.event}:${signature.checksum}`;
+  if (processedWebhooks.has(eventId)) {
+    return { received: true, duplicate: true, note: 'Evento ya procesado previamente' };
+  }
+  markProcessed(eventId);
+
   if (body.event === 'transaction.updated' && body.data && body.data.transaction) {
     const tx = body.data.transaction;
-    const eventsSecret = config.wompi.eventsSecret;
-
-    // Cryptographic signature verification if secret is present
-    if (eventsSecret && body.signature && body.signature.checksum) {
-      const properties = body.signature.properties || [];
-      let concat = '';
-      properties.forEach(prop => {
-        const parts = prop.split('.');
-        let val = body.data;
-        parts.forEach(p => { if (val) val = val[p]; });
-        concat += val !== undefined ? val : '';
-      });
-      concat += body.timestamp + eventsSecret;
-      const computedChecksum = crypto.createHash('sha256').update(concat).digest('hex');
-
-      if (computedChecksum !== body.signature.checksum) {
-        throw new Error('Firma criptográfica de webhook Wompi no válida.');
-      }
-    }
-
-    if (eventId) {
-      processedWebhooks.add(eventId);
-    }
-
     return {
       received: true,
       status: tx.status, // 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'
@@ -144,10 +182,7 @@ function verifyWebhook(body) {
     };
   }
 
-  return {
-    received: true,
-    note: 'Evento genérico o de prueba procesado correctamente'
-  };
+  return { received: true, handled: false };
 }
 
 module.exports = {

@@ -43,8 +43,8 @@ const config = {
   wompi: {
     publicKey: process.env.WOMPI_PUBLIC_KEY || 'pub_test_capicua_demo',
     privateKey: process.env.WOMPI_PRIVATE_KEY || '',
-    integritySecret: process.env.WOMPI_INTEGRITY_SECRET || 'prod_integrity_mock_secret_enterprise_2026',
-    eventsSecret: process.env.WOMPI_EVENTS_SECRET || 'prod_events_mock_secret_enterprise_2026',
+    integritySecret: process.env.WOMPI_INTEGRITY_SECRET || '',
+    eventsSecret: process.env.WOMPI_EVENTS_SECRET || '',
     sandbox: process.env.WOMPI_SANDBOX !== 'false'
   },
 

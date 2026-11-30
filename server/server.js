@@ -13,14 +13,14 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const config = require('./lib/config');
-const security = require('./lib/security');
-const payments = require('./lib/payments');
-const ai = require('./lib/ai');
-const health = require('./lib/health');
+const config = require('./config');
+const security = require('./security');
+const payments = require('./payments');
+const ai = require('./ai');
+const health = require('./health');
 
 const PORT = config.port;
-const BASE_DIR = path.resolve(__dirname);
+const BASE_DIR = path.resolve(__dirname, '..');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
