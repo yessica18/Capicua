@@ -21,7 +21,7 @@
   var CATALOG = [
     { head: "Mi ruta",    routes: ["inicio", "aventura", "aprender", "capia", "cerebro"] },
     { head: "Practicar",  routes: ["repaso", "simulacros", "diagnostico", "misiones", "parcial", "falencias", "laboratorios"] },
-    { head: "Explorar",   routes: ["universo", "historia", "sabios", "consejo", "codice", "bestiario", "buscar"] },
+    { head: "Explorar",   routes: ["universo", "vidareal", "historia", "sabios", "consejo", "codice", "bestiario", "buscar"] },
     { head: "Jugar",      routes: ["juegos", "duelos", "acuario"] },
     { head: "Comunidad",  routes: ["comunidad", "foro", "mentores"] },
     { head: "Mi espacio", routes: ["perfil", "avatar", "recompensas", "membresias", "calendario"] }
@@ -42,11 +42,13 @@
     consejo: "Consejo de los Sabios",
     foro: "Foro por asignatura",
     bestiario: "Enemigos",
-    capia: "Capi"
+    capia: "Capi",
+    vidareal: "Matemáticas en tu día a día"
   };
 
   /* ── 4. ICONOS QUE FALTABAN (salian vacios) ── */
   var SVG = {
+    vidareal:    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>',
     diagnostico: '<path d="M3 12h3l2.5-6 3 12 2.5-6h3"/><path d="M17 12h4"/>',
     simulacros:  '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9z"/><path d="M9 11h6M9 15h4"/>',
     repaso:      '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
