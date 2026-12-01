@@ -172,6 +172,21 @@
 
   window.CapFX = { win: win, meteors: meteors, galaxy: win, chest: chest };
 
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectCSS);
-  else injectCSS();
+  /* Prueba sin consola:  capicua.tech/?fx=galaxia | ?fx=meteoros | ?fx=cofre */
+  function demoFromURL(){
+    injectCSS();
+    var p;
+    try{ p = new URLSearchParams(location.search).get('fx'); }catch(e){ return; }
+    if(!p) return;
+    p = p.toLowerCase();
+    var run = p === 'meteoros' || p === 'meteors' ? meteors
+            : p === 'cofre' || p === 'chest' ? function(){ chest(null); }
+            : win;
+    var loop = function(){ run(); };
+    setTimeout(loop, 700);
+    setInterval(loop, 4200);
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demoFromURL);
+  else demoFromURL();
 })();
