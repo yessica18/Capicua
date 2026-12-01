@@ -160,8 +160,8 @@
         /* 2 preguntas por materia de diferente dificultad */
         var easy = pool.filter(function(q){ return q.dif <= 1; });
         var hard = pool.filter(function(q){ return q.dif >= 2; });
-        if(easy.length > 0) questions.push({ mat:mat, q:easy[Math.floor(Math.random()*easy.length)] });
-        if(hard.length > 0) questions.push({ mat:mat, q:hard[Math.floor(Math.random()*hard.length)] });
+        if(easy.length > 0) questions.push({ mat:mat, q:barajarPregunta(easy[Math.floor(Math.random()*easy.length)]) });
+        if(hard.length > 0) questions.push({ mat:mat, q:barajarPregunta(hard[Math.floor(Math.random()*hard.length)]) });
       }
       return shuffle(questions);
     }
@@ -210,17 +210,14 @@
     /* Un solo sitio donde se enlazan los botones del diagnóstico */
     function bindDiag(el){
       var S = t.S;
-      el.addEventListener("click", function(e){
-        if(e.target.closest(".start-diag") || e.target.closest(".restart-diag")){
-          S.diagSession = { questions: buildDiagnostico(), answers:[], current:0, startTime:Date.now() };
-          guardarSesion();
-          renderDiagQuestion(el);
-        } else if(e.target.closest(".resume-diag")){
-          renderDiagQuestion(el);
-        } else if(e.target.closest(".view-diag")){
-          renderDiagnosticoResults(el, S.diagnostico);
-        }
-      });
+      var nuevo = function(){
+        S.diagSession = { questions: buildDiagnostico(), answers:[], current:0, startTime:Date.now() };
+        guardarSesion();
+        renderDiagQuestion(el);
+      };
+      el.querySelectorAll(".start-diag, .restart-diag").forEach(function(b){ b.onclick = nuevo; });
+      el.querySelectorAll(".resume-diag").forEach(function(b){ b.onclick = function(){ renderDiagQuestion(el); }; });
+      el.querySelectorAll(".view-diag").forEach(function(b){ b.onclick = function(){ renderDiagnosticoResults(el, S.diagnostico); }; });
     }
 
     /* La sesión a medias se guarda para que sobreviva a cerrar la página */
@@ -260,10 +257,9 @@
       html += '</div></div></div>';
       el.innerHTML = html;
 
-      el.addEventListener("click", function handler(e){
-        var btn = e.target.closest(".diag-answer");
-        if(!btn) return;
-        el.removeEventListener("click", handler);
+      var yaRespondio = false;
+      var responderDiag = function(btn){
+        if(yaRespondio) return; yaRespondio = true;
         var aidx = parseInt(btn.dataset.idx);
         var correct = aidx === q.c;
         sess.answers.push(correct);
@@ -280,7 +276,9 @@
           guardarSesion();
           renderDiagQuestion(document.getElementById("view"));
         }, 600);
-      });
+      };
+      el.querySelectorAll(".diag-answer").forEach(function(b){ b.onclick = function(){ responderDiag(b); }; });
+      teclado(el, ".diag-answer", responderDiag);
     }
 
     function finishDiagnostico(el){
@@ -383,6 +381,23 @@
     /* ══════════════════════════════════════════════
        SIMULACRO ENGINE
        ══════════════════════════════════════════════ */
+    /* Las preguntas del banco traen la respuesta correcta en la posicion 0.
+       Si se muestran tal cual, se adivina pulsando siempre la primera.
+       Esto devuelve una copia con las opciones mezcladas y la correcta
+       reubicada, sin tocar el banco original. */
+    function barajarPregunta(q){
+      if(!q || !Array.isArray(q.opts)) return q;
+      var pares = q.opts.map(function(txt, i){ return { txt:txt, era:i }; });
+      for(var i=pares.length-1;i>0;i--){
+        var j=Math.floor(Math.random()*(i+1)), tmp=pares[i]; pares[i]=pares[j]; pares[j]=tmp;
+      }
+      var copia = {}; for(var k in q) copia[k]=q[k];
+      copia.opts = pares.map(function(p){ return p.txt; });
+      copia.c = pares.findIndex(function(p){ return p.era === (q.c||0); });
+      if(copia.c < 0) copia.c = 0;
+      return copia;
+    }
+
     function shuffle(arr){
       var a = arr.slice();
       for(var i = a.length - 1; i > 0; i--){
@@ -394,7 +409,7 @@
 
     function buildExam(materia, count){
       var pool = BANCO[materia] || [];
-      var questions = shuffle(pool).slice(0, count || 5);
+      var questions = shuffle(pool).slice(0, count || 5).map(barajarPregunta);
       return { materia: materia, questions: questions, answers: [], current: 0, startTime: Date.now(), timeLimit: count * 60 };
     }
 
@@ -412,6 +427,7 @@
         return renderActiveExam(el);
       }
 
+      if(activeExam && activeExam.finished) return renderExamResults(el);
       if(activeExam) return renderActiveExam(el);
 
       var S = t.S;
@@ -476,20 +492,18 @@
       html += '</div>';
       el.innerHTML = html;
 
-      el.addEventListener("click", function(e){
-        var btn = e.target.closest(".exam-go");
-        if(!btn) return;
+      el.querySelectorAll(".exam-go").forEach(function(btn){ btn.onclick = function(){
         var mat = btn.dataset.mat;
         var count = parseInt(btn.dataset.count) || 5;
         if(mat === "mixed"){
           var allQ = [];
           for(var k in BANCO) allQ = allQ.concat(BANCO[k]);
-          activeExam = { materia:"general", questions:shuffle(allQ).slice(0,count), answers:[], current:0, startTime:Date.now(), timeLimit:count*60 };
+          activeExam = { materia:"general", questions:shuffle(allQ).slice(0,count).map(barajarPregunta), answers:[], current:0, startTime:Date.now(), timeLimit:count*60 };
         } else {
           activeExam = buildExam(mat, count);
         }
         renderActiveExam(el);
-      });
+      }; });
     }
 
     function renderActiveExam(el){
@@ -546,10 +560,9 @@
         if(r2 < 30) el2.style.color = 'var(--bad)';
       }, 1000);
 
-      el.addEventListener("click", function handler(e){
-        var btn = e.target.closest(".exam-answer");
-        if(!btn) return;
-        el.removeEventListener("click", handler);
+      var respondido = false;
+      var responder = function(btn){
+        if(respondido) return; respondido = true;
         var idx = parseInt(btn.dataset.idx);
         var correct = idx === q.c;
         exam.answers.push(correct);
@@ -568,7 +581,38 @@
           if(exam.current >= total) renderExamResults(document.getElementById("view"));
           else renderActiveExam(document.getElementById("view"));
         }, 700);
-      });
+      };
+      el.querySelectorAll(".exam-answer").forEach(function(b){ b.onclick = function(){ responder(b); }; });
+      /* Teclado en computador: 1-4 elige, barra espaciadora o Enter avanza */
+      teclado(el, ".exam-answer", responder);
+    }
+
+    /* Navegacion con teclado, compartida por examen y diagnostico.
+       Se registra una sola vez y se limpia al cambiar de vista. */
+    function teclado(el, selector, elegir){
+      if(window.__capTecla){ removeEventListener("keydown", window.__capTecla); }
+      var fn = function(ev){
+        if(!document.body.contains(el)) { removeEventListener("keydown", fn); return; }
+        var botones = Array.prototype.slice.call(el.querySelectorAll(selector))
+          .filter(function(b){ return !b.disabled; });
+        var t2 = ev.target;
+        if(t2 && /^(INPUT|TEXTAREA|SELECT)$/.test(t2.tagName)) return;
+        if(ev.key >= "1" && ev.key <= "9"){
+          var i = parseInt(ev.key, 10) - 1;
+          if(botones[i]){ ev.preventDefault(); elegir(botones[i]); }
+          return;
+        }
+        if(ev.code === "Space" || ev.key === " " || ev.key === "Enter"){
+          /* Avanzar: si ya se respondio, pasa; si no, marca el enfocado */
+          var sig = el.querySelector("#vrNext, .exam-next, .next-q");
+          if(sig){ ev.preventDefault(); sig.click(); return; }
+          if(botones.length && document.activeElement && document.activeElement.matches && document.activeElement.matches(selector)){
+            ev.preventDefault(); elegir(document.activeElement);
+          }
+        }
+      };
+      window.__capTecla = fn;
+      addEventListener("keydown", fn);
     }
 
     function renderExamResults(el){
@@ -579,20 +623,24 @@
       var pct = Math.round((correct / total) * 100);
       var elapsed = Math.floor((Date.now() - exam.startTime) / 1000);
 
-      if(!t.S.examHistory) t.S.examHistory = [];
-      t.S.examHistory.push({ materia: exam.materia, correct: correct, total: total, time: elapsed, date: Date.now() });
+      /* Solo la primera vez: si se vuelve a ver el resultado no se
+         duplican ni el historial ni la XP. */
+      if(!exam.registrado){
+        exam.registrado = true;
+        if(!t.S.examHistory) t.S.examHistory = [];
+        t.S.examHistory.push({ materia: exam.materia, correct: correct, total: total, time: elapsed, date: Date.now() });
 
-      var bonus = 0;
-      if(pct >= 90) bonus = 100;
-      else if(pct >= 70) bonus = 50;
-      else if(pct >= 50) bonus = 20;
-      if(bonus > 0){
-        t.addXP(bonus);
-        if(ui.toast) ui.toast("Examen: +" + bonus + " XP bonus!");
+        var bonus = 0;
+        if(pct >= 90) bonus = 100;
+        else if(pct >= 70) bonus = 50;
+        else if(pct >= 50) bonus = 20;
+        if(bonus > 0){
+          t.addXP(bonus);
+          if(ui.toast) ui.toast("Examen: +" + bonus + " XP bonus!");
+        }
+        if(pct === 100 && ui.confetti) ui.confetti(120);
+        try{ t.Store && t.Store.save && t.Store.save(true); }catch(e){}
       }
-      if(pct === 100 && ui.confetti) ui.confetti(120);
-
-      saveProgress();
 
       var html = '<div class="simulacro-page">';
       html += '<div class="exam-results">';
@@ -613,28 +661,42 @@
       if(wrongs.length > 0){
         html += '<div style="text-align:left;margin-top:1.5rem"><div class="h3">Repasa:</div>';
         for(var w=0;w<wrongs.length;w++){
-          var wq = wrongs[w].q || wrongs[w];
-          html += '<div class="card flat" style="margin-top:.5rem"><div class="small">' + (wq.q || wq) + '</div>';
-          html += '<div class="small" style="color:var(--ok)">R: ' + (wq.opts ? wq.opts[wq.c] : '?') + '</div></div>';
+          /* wrongs[w] ya es la pregunta completa. Antes se hacia
+             wrongs[w].q, que es el texto, y luego se le pedian .opts al
+             texto: por eso la respuesta correcta salia siempre como "?". */
+          var wq = wrongs[w];
+          var sol = (wq && Array.isArray(wq.opts) && wq.opts[wq.c] != null) ? wq.opts[wq.c] : null;
+          html += '<div class="card flat" style="margin-top:.5rem"><div class="small">' + (wq.q || '') + '</div>';
+          if(sol !== null) html += '<div class="small" style="color:var(--ok)">Respuesta correcta: ' + sol + '</div>';
+          html += '</div>';
         }
         html += '</div>';
       }
 
       html += '<div class="row" style="justify-content:center;gap:.5rem;margin-top:1.5rem">';
       html += '<button class="btn primary exam-retry">Reintentar</button>';
-      html += '<button class="btn" onclick="location.hash=\'#simulacros\'">Volver</button>';
+      html += '<button class="btn exam-back">Volver a simulacros</button>';
       html += '</div>';
       html += '</div></div>';
       el.innerHTML = html;
 
-      el.addEventListener("click", function(e){
-        if(e.target.closest(".exam-retry")){
-          activeExam = buildExam(exam.materia, exam.questions.length);
-          renderActiveExam(document.getElementById("view"));
-        }
-      });
+      /* Antes aqui se hacia activeExam = null, asi que cualquier
+         redibujado (un logro, un aviso) devolvia al menu y el resultado
+         se perdia. Ahora el examen queda marcado como terminado y la
+         vista de resultados se mantiene hasta que el usuario decida. */
+      exam.finished = true;
+      activeExam = exam;
 
-      activeExam = null;
+      var rb = el.querySelector(".exam-retry");
+      if(rb) rb.onclick = function(){
+        activeExam = buildExam(exam.materia, exam.questions.length);
+        renderActiveExam(document.getElementById("view"));
+      };
+      var vb = el.querySelector(".exam-back");
+      if(vb) vb.onclick = function(){
+        activeExam = null;
+        renderSimulacros(document.getElementById("view"));
+      };
     }
 
     ui.views.simulacros = function(el){ renderSimulacros(el); };
