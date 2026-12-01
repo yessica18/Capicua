@@ -321,42 +321,64 @@
        4. MUESTRA TUS FALENCIAS
        ══════════════════════════════════════════════ */
     function renderFalencias(el){
-      var S = t.S;
-      var topics = S.topics || {};
-      var errors = [];
+      var S = t.S, C = window.CapContent || {};
+      var LV = C.LEVELS || {};
+      var nombre = function(id){ return (LV[id] && LV[id].name) || id; };
 
-      for(var topic in topics){
-        var d = topics[topic];
-        if(d && d.errors && d.errors > 0){
-          errors.push({ topic: topic, errors: d.errors, total: d.total || d.errors, pct: d.total ? Math.round((d.errors / d.total) * 100) : 100 });
+      /* Los errores reales viven en S.mastery (c/w por habilidad) y en
+         S.errors. S.topics no lo escribe nadie, por eso esta pantalla
+         salia siempre vacia. */
+      var porNivel = {};
+      (S.errors || []).forEach(function(e){
+        var id = e && (e.lvl || e.level); if(!id) return;
+        porNivel[id] = (porNivel[id] || 0) + 1;
+      });
+
+      var filas = [];
+      var mast = S.mastery || {};
+      Object.keys(mast).forEach(function(id){
+        var r = mast[id] || {}, w = r.w || 0, c = r.c || 0, tot = w + c;
+        if(tot === 0) return;
+        var pct = Math.round(w / tot * 100);
+        var dom = t.m ? t.m(id) : (r.m || 0);
+        /* Es falencia si falla mas de un tercio, o si no llega a competente */
+        if(pct >= 34 || dom < 41){
+          filas.push({ id:id, nombre:nombre(id), fallos:w, intentos:tot, pct:pct,
+                       dominio:dom, recientes: porNivel[id] || 0 });
         }
-      }
-
-      errors.sort(function(a,b){ return b.pct - a.pct; });
+      });
+      /* Primero lo que mas se repite, luego lo de menor dominio */
+      filas.sort(function(a,b){ return (b.recientes - a.recientes) || (a.dominio - b.dominio); });
 
       var html = '<div class="falencias-page">';
-      html += '<h2 class="h2">Tus Falencias</h2>';
-      html += '<p class="lead muted">Areas donde necesitas mejorar</p>';
+      html += '<h2 class="h2">Tus falencias</h2>';
+      html += '<p class="lead muted">Lo que mas se te atraviesa ahora mismo, segun tus propios intentos. Equivocarse es parte de aprender: esto no te resta nada.</p>';
 
-      if(errors.length === 0){
+      if(filas.length === 0){
         html += '<div class="card" style="text-align:center;padding:2rem">';
         html += '<div style="font-size:3rem;margin-bottom:1rem">&#x2728;</div>';
-        html += '<div class="h3">Sin falencias registradas</div>';
-        html += '<p class="muted small">Completa lecciones y batallas para que aparezcan tus areas de mejora</p>';
+        html += '<div class="h3">Todavia no hay falencias que mostrar</div>';
+        html += '<p class="muted small">Resuelve lecciones, batallas o situaciones de Vida real. En cuanto falles algo, aparecera aqui con su refuerzo.</p>';
+        html += '<a class="btn primary" href="#aprender" style="margin-top:.8rem">Ir a practicar</a>';
         html += '</div>';
       } else {
         html += '<div class="stack" style="margin-top:1rem">';
-        for(var i=0;i<errors.length;i++){
-          var err = errors[i];
+        for(var i=0;i<filas.length && i<12;i++){
+          var f = filas[i];
+          var etiqueta = t.label ? t.label(f.dominio) : (f.dominio + '%');
           html += '<div class="card">';
-          html += '<div class="row between"><span class="h3">' + err.topic + '</span>';
-          html += '<span class="chip bad">' + err.pct + '% errores</span></div>';
-          html += '<div class="bar"><i style="width:' + (100 - err.pct) + '%;background:linear-gradient(90deg,var(--bad),var(--warn))"></i></div>';
-          html += '<p class="small muted">' + err.errors + ' errores de ' + err.total + ' intentos</p>';
-          html += '<button class="btn sm" onclick="location.hash=\'#repaso.' + err.topic + '\'">Repasar tema</button>';
+          html += '<div class="row between"><span class="h3">' + f.nombre + '</span>';
+          html += '<span class="chip bad">' + f.pct + '% de fallos</span></div>';
+          html += '<div class="bar"><i style="width:' + f.dominio + '%"></i></div>';
+          html += '<p class="small muted">' + f.fallos + ' fallos en ' + f.intentos + ' intentos &middot; dominio ' + f.dominio + '% (' + etiqueta + ')';
+          if(f.recientes) html += ' &middot; ' + f.recientes + ' error(es) registrado(s) hace poco';
+          html += '</p>';
+          html += '<div class="row"><a class="btn sm primary" href="#leccion.' + f.id + '">Reforzar este tema</a>';
+          html += '<a class="btn sm" href="#capia">Pedirle ayuda a Capi</a></div>';
           html += '</div>';
         }
         html += '</div>';
+        html += '<p class="tiny muted" style="margin-top:.8rem">Una habilidad sale de esta lista cuando aciertas lo suficiente como para pasar a Competente.</p>';
       }
       html += '</div>';
       el.innerHTML = html;

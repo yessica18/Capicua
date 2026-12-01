@@ -46,13 +46,11 @@
       }catch(e){ return null; }
     }
 
-    /* Auto-save every 30s and on XP/level events */
-    setInterval(saveProgress, 30000);
-    if(t.bus){
-      t.bus.on("xp", saveProgress);
-      t.bus.on("levelup", saveProgress);
-    }
-    window.addEventListener("beforeunload", saveProgress);
+    /* Antes esto escribia una copia del progreso en "capicua-progreso-v2"
+       cada 30 s, en cada XP y al cerrar la pagina. Nadie la leia nunca:
+       el progreso real lo guarda el motor en su propio estado. Se quitan
+       las escrituras automaticas; las funciones siguen expuestas por si
+       alguna integracion las necesita. */
 
     /* ══════════════════════════════════════════════
        BANCO DE PREGUNTAS POR MATERIA (ingenieria)

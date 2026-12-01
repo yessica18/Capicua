@@ -81,14 +81,23 @@ function sendJson(res, statusCode, data) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+  // Tras Nginx, x-forwarded-for puede traer varias IP: la del cliente es la primera.
+  const fwd = req.headers['x-forwarded-for'];
+  const clientIp = (typeof fwd === 'string' && fwd.split(',')[0].trim())
+    || req.socket.remoteAddress || '127.0.0.1';
 
-  // 1. Rate Limiting Check
-  const rateLimit = security.checkRateLimit(clientIp);
-  res.setHeader('X-RateLimit-Remaining', rateLimit.remaining);
-  if (!rateLimit.allowed) {
-    sendJson(res, 429, { error: 'Límite de solicitudes excedido. Intenta más tarde.' });
-    return;
+  // 1. Límite de peticiones SOLO para la API.
+  //    Antes contaba también los archivos estáticos: una sola visita carga
+  //    más de 20 archivos, y en un colegio o universidad todos los alumnos
+  //    salen por la misma IP, así que se bloqueaban entre ellos.
+  const esApi = (req.url || '').split('?')[0].startsWith('/api/');
+  if (esApi) {
+    const rateLimit = security.checkRateLimit(clientIp);
+    res.setHeader('X-RateLimit-Remaining', rateLimit.remaining);
+    if (!rateLimit.allowed) {
+      sendJson(res, 429, { error: 'Límite de solicitudes excedido. Intenta más tarde.' });
+      return;
+    }
   }
 
   // 2. Preflight CORS
