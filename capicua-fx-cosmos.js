@@ -9,7 +9,7 @@
   "use strict";
 
   var CSS = '' +
-  '.cfx{position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden;contain:strict}' +
+  '.cfx{position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden}' +
 
   /* ── victoria: iluminación especial ── */
   '.cfx-bloom{position:absolute;inset:-20%;background:radial-gradient(circle at 50% 46%,rgba(255,255,255,.9),rgba(170,205,255,.42) 22%,rgba(120,86,220,.22) 42%,rgba(40,20,80,0) 68%);opacity:0;animation:cfxBloom 2.3s ease-out forwards;mix-blend-mode:screen}' +

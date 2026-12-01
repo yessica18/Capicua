@@ -449,21 +449,9 @@
       renderHome(el);
     };
 
-    /* ───────────── ítem en el menú lateral, mismo patrón que capicua-extras.js ───────────── */
-    function injectNav(){
-      var nav = document.querySelector('#side .nav');
-      if(!nav || nav.querySelector('[data-r="vidareal"]')) return;
-      var link = document.createElement('a');
-      link.href = '#vidareal';
-      link.dataset.r = 'vidareal';
-      link.innerHTML = ui.ic('globe', 20) + 'Vida real';
-      var comunidad = nav.querySelector('[data-r="comunidad"]');
-      if(comunidad) nav.insertBefore(link, comunidad);
-      else nav.appendChild(link);
-    }
-    var prevRender = ui.render;
-    ui.render = function(){ prevRender.apply(ui, arguments); requestAnimationFrame(injectNav); };
-    setTimeout(injectNav, 1200);
+    /* El ítem "Vida real" está registrado de forma nativa en el menú
+       de script.js, así aparece también en la barra inferior del móvil
+       y en el modal "Más". No se inyecta nada en el DOM desde aquí. */
 
     window.CapVidaReal = { CATS: CATS, GEN: GEN, mastery: mastery };
   }
