@@ -33,6 +33,16 @@
   '.cfx-met::after{content:"";position:absolute;bottom:-4px;left:-2.5px;width:7px;height:7px;border-radius:50%;background:#fff4df;box-shadow:0 0 14px 5px rgba(255,170,80,.8)}' +
   '@keyframes cfxMet{0%{opacity:0;transform:translate3d(0,-28vh,0) rotate(20deg)}9%{opacity:1}88%{opacity:1}100%{opacity:0;transform:translate3d(-30vh,122vh,0) rotate(20deg)}}' +
 
+  /* ── apertura del cofre ── */
+  '.cfx-cf{position:absolute;width:44vmin;height:44vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.96),rgba(255,216,118,.62) 28%,rgba(255,158,40,.26) 52%,transparent 72%);opacity:0;transform:translate(-50%,-50%) scale(.05);animation:cfxCF 1.6s ease-out forwards;mix-blend-mode:screen}' +
+  '@keyframes cfxCF{0%{opacity:0;transform:translate(-50%,-50%) scale(.05)}16%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(2.25)}}' +
+
+  '.cfx-rays{position:absolute;width:54vmin;height:54vmin;opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(.18);animation:cfxRays 2.1s ease-out forwards;mix-blend-mode:screen}' +
+  '@keyframes cfxRays{0%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(.18)}22%{opacity:.8}100%{opacity:0;transform:translate(-50%,-50%) rotate(58deg) scale(1.5)}}' +
+
+  '.cfx-coin{position:absolute;width:13px;height:13px;border-radius:50%;background:linear-gradient(145deg,#fff4c8,#ffc230 46%,#d98a00);box-shadow:0 0 11px rgba(255,190,70,.9),inset 0 -2px 0 rgba(150,80,0,.35);opacity:0;transform:translate(-50%,-50%) scale(.3);animation:cfxCoin ease-out forwards}' +
+  '@keyframes cfxCoin{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}14%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.7) rotate(var(--rot))}}' +
+
   '@media (prefers-reduced-motion: reduce){.cfx{display:none}}';
 
   function injectCSS(){
@@ -121,7 +131,46 @@
     el.innerHTML = html;
   }
 
-  window.CapFX = { win: win, meteors: meteors, galaxy: win };
+  /* ── APERTURA DEL COFRE ── */
+  function raysSVG(){
+    var p = '';
+    for(var a = 0; a < 12; a++){
+      p += '<polygon points="100,100 ' +
+        (100 + 96 * Math.cos((a * 30 - 4) * Math.PI / 180)).toFixed(1) + ',' + (100 + 96 * Math.sin((a * 30 - 4) * Math.PI / 180)).toFixed(1) + ' ' +
+        (100 + 96 * Math.cos((a * 30 + 4) * Math.PI / 180)).toFixed(1) + ',' + (100 + 96 * Math.sin((a * 30 + 4) * Math.PI / 180)).toFixed(1) +
+        '" fill="url(#cfxRay)"/>';
+    }
+    return '<svg class="cfx-rays" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><radialGradient id="cfxRay"><stop offset="0%" stop-color="#fff6d0" stop-opacity=".95"/>' +
+      '<stop offset="60%" stop-color="#ffc54d" stop-opacity=".45"/>' +
+      '<stop offset="100%" stop-color="#ff9a1f" stop-opacity="0"/></radialGradient></defs>' + p + '</svg>';
+  }
+
+  function chest(anchor){
+    if(reduced()) return;
+    var cx = innerWidth / 2, cy = innerHeight / 2;
+    try{
+      var r = anchor && anchor.getBoundingClientRect && anchor.getBoundingClientRect();
+      if(r && r.width) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+    }catch(e){}
+    var el = stage(2600);
+    var at = 'left:' + cx.toFixed(0) + 'px;top:' + cy.toFixed(0) + 'px;';
+    var html = '<div class="cfx-cf" style="' + at + '"></div>';
+    html += raysSVG().replace('class="cfx-rays"', 'class="cfx-rays" style="' + at + '"');
+    for(var i = 0; i < 26; i++){
+      var ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.5;
+      var dist = 90 + Math.random() * 190;
+      html += '<div class="cfx-coin" style="' + at +
+        '--dx:' + (Math.cos(ang) * dist).toFixed(0) + 'px;' +
+        '--dy:' + (Math.sin(ang) * dist + 120).toFixed(0) + 'px;' +
+        '--rot:' + Math.round(Math.random() * 720 - 360) + 'deg;' +
+        'animation-duration:' + (1 + Math.random() * 0.7).toFixed(2) + 's;' +
+        'animation-delay:' + (Math.random() * 0.35).toFixed(2) + 's"></div>';
+    }
+    el.innerHTML = html;
+  }
+
+  window.CapFX = { win: win, meteors: meteors, galaxy: win, chest: chest };
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectCSS);
   else injectCSS();
