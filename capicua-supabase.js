@@ -6,7 +6,8 @@
 
 const SUPA_URL="https://mmiugrbjxclvtirakwzs.supabase.co";
 const SUPA_KEY="sb_publishable_Du-8dHNrIPgUp6DJyfA2Mg_zNUSYrtD";
-const SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+const SDK_URL="vendor/supabase.min.js";
+const SDK_FALLBACK="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
 
 let sb=null,ready=null,readyResolve=null;
 ready=new Promise(r=>readyResolve=r);
@@ -15,11 +16,15 @@ ready=new Promise(r=>readyResolve=r);
 function loadSDK(){
   return new Promise((res,rej)=>{
     if(window.supabase&&window.supabase.createClient){res();return}
-    const s=document.createElement("script");
-    s.src=SDK_URL;s.async=true;
-    s.onload=()=>res();
-    s.onerror=()=>rej(new Error("No se pudo cargar Supabase SDK"));
-    document.head.appendChild(s);
+    const add=(url,onFail)=>{
+      const s=document.createElement("script");
+      s.src=url;s.async=true;
+      s.onload=()=>res();
+      s.onerror=onFail;
+      document.head.appendChild(s);
+    };
+    // copia propia primero; si falta, se intenta el CDN
+    add(SDK_URL,()=>add(SDK_FALLBACK,()=>rej(new Error("No se pudo cargar Supabase SDK"))));
   });
 }
 

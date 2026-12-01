@@ -20,7 +20,7 @@
   /* ── 2. MENU COMPLETO: todo lo demas, agrupado ── */
   var CATALOG = [
     { head: "Mi ruta",    routes: ["inicio", "aventura", "aprender", "capia", "cerebro"] },
-    { head: "Practicar",  routes: ["repaso", "simulacros", "diagnostico", "misiones", "parcial", "falencias", "laboratorios"] },
+    { head: "Practicar",  routes: ["repaso", "simulacros", "diagnostico", "diagmaterias", "misiones", "parcial", "falencias", "laboratorios"] },
     { head: "Explorar",   routes: ["universo", "vidareal", "historia", "sabios", "consejo", "codice", "bestiario", "buscar"] },
     { head: "Jugar",      routes: ["juegos", "duelos", "acuario"] },
     { head: "Comunidad",  routes: ["comunidad", "foro", "mentores"] },
@@ -43,7 +43,8 @@
     foro: "Foro por asignatura",
     bestiario: "Enemigos",
     capia: "Capi",
-    vidareal: "Matemáticas en tu día a día"
+    vidareal: "Matemáticas en tu día a día",
+    diagmaterias: "Prueba por materias"
   };
 
   /* ── 4. ICONOS QUE FALTABAN (salian vacios) ── */

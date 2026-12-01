@@ -170,33 +170,64 @@
 
     function renderDiagnostico(el){
       var S = t.S;
-      if(S.diagnostico && S.diagnostico.completed){
-        return renderDiagnosticoResults(el, S.diagnostico);
+      var sess = S.diagSession;
+      var aMedias = !!(sess && sess.questions && sess.current < sess.questions.length);
+      var hecho = !!(S.diagnostico && S.diagnostico.completed);
+
+      /* Si quedó a medias, se puede retomar donde se dejó */
+      if(aMedias){
+        var vistas = sess.current, tot = sess.questions.length;
+        var h = '<div class="simulacro-page">';
+        h += '<h2 class="h2">Prueba diagnostica</h2>';
+        h += '<p class="lead muted">Dejaste esta prueba sin terminar. Puedes seguir donde ibas o empezarla de nuevo.</p>';
+        h += '<div class="card" style="text-align:center;padding:2rem">';
+        h += '<div class="h3">Vas por la pregunta ' + (vistas + 1) + ' de ' + tot + '</div>';
+        h += '<div class="bar" style="margin:.8rem 0"><i style="width:' + Math.round(vistas / tot * 100) + '%"></i></div>';
+        h += '<button class="btn primary resume-diag">Continuar donde iba</button>';
+        h += '<button class="btn restart-diag" style="margin-top:.5rem">Empezar de nuevo</button>';
+        if(hecho) h += '<button class="btn ghost view-diag" style="margin-top:.5rem">Ver mi resultado anterior</button>';
+        h += '</div></div>';
+        el.innerHTML = h;
+        bindDiag(el);
+        return;
       }
 
+      /* Ya completada: se muestran los resultados, pero se puede repetir */
+      if(hecho) return renderDiagnosticoResults(el, S.diagnostico);
+
       var html = '<div class="simulacro-page">';
-      html += '<h2 class="h2">Prueba Diagnostica</h2>';
-      html += '<p class="lead muted">Evalua tus conocimientos para personalizar tu ruta de aprendizaje</p>';
+      html += '<h2 class="h2">Prueba diagnostica</h2>';
+      html += '<p class="lead muted">Evalua tus conocimientos para personalizar tu ruta de aprendizaje. No tiene nota ni castigo: puedes omitirla o repetirla cuando quieras.</p>';
       html += '<div class="card" style="text-align:center;padding:2rem">';
       html += '<div style="font-size:4rem;margin-bottom:1rem">&#x1F9EA;</div>';
       html += '<div class="h3">16 preguntas de 8 materias</div>';
       html += '<p class="small muted">Aritmetica, Algebra, Calculo, Trigonometria, Geometria, Fisica, Algebra Lineal, Estadistica, Quimica</p>';
-      html += '<button class="btn primary start-diag" style="margin-top:1rem">Iniciar Diagnostico</button>';
-
-      if(S.diagnostico && S.diagnostico.completed){
-        html += '<button class="btn" style="margin-top:.5rem" onclick="window._viewDiagResults()">Ver resultados anteriores</button>';
-      }
-
+      html += '<p class="tiny muted">Si la dejas a medias, al volver puedes continuar donde ibas.</p>';
+      html += '<button class="btn primary start-diag" style="margin-top:1rem">Iniciar diagnostico</button>';
       html += '</div></div>';
       el.innerHTML = html;
+      bindDiag(el);
+    }
 
+    /* Un solo sitio donde se enlazan los botones del diagnóstico */
+    function bindDiag(el){
+      var S = t.S;
       el.addEventListener("click", function(e){
-        if(e.target.closest(".start-diag")){
-          var questions = buildDiagnostico();
-          S.diagSession = { questions:questions, answers:[], current:0, startTime:Date.now() };
+        if(e.target.closest(".start-diag") || e.target.closest(".restart-diag")){
+          S.diagSession = { questions: buildDiagnostico(), answers:[], current:0, startTime:Date.now() };
+          guardarSesion();
           renderDiagQuestion(el);
+        } else if(e.target.closest(".resume-diag")){
+          renderDiagQuestion(el);
+        } else if(e.target.closest(".view-diag")){
+          renderDiagnosticoResults(el, S.diagnostico);
         }
       });
+    }
+
+    /* La sesión a medias se guarda para que sobreviva a cerrar la página */
+    function guardarSesion(){
+      try{ t.Store && t.Store.save && t.Store.save(); }catch(e){}
     }
 
     function renderDiagQuestion(el){
@@ -248,6 +279,7 @@
 
         setTimeout(function(){
           sess.current++;
+          guardarSesion();
           renderDiagQuestion(document.getElementById("view"));
         }, 600);
       });
@@ -332,14 +364,23 @@
       }
 
       html += '<div class="row" style="margin-top:1.5rem;gap:.5rem;justify-content:center">';
-      html += '<button class="btn" onclick="delete window.CapEngine.S.diagnostico;location.hash=\'#diagnostico\'">Repetir prueba</button>';
+      html += '<button class="btn redo-diag">Repetir prueba</button>';
       html += '<button class="btn primary" onclick="location.hash=\'#simulacros\'">Ir a Simulacros</button>';
       html += '</div>';
       html += '</div>';
       el.innerHTML = html;
+      /* Repetir: no basta con reasignar el mismo hash, hay que redibujar */
+      var rb = el.querySelector('.redo-diag');
+      if(rb) rb.onclick = function(){
+        try{ delete t.S.diagnostico; delete t.S.diagSession; guardarSesion(); }catch(e){}
+        renderDiagnostico(el);
+      };
     }
 
-    ui.views.diagnostico = function(el){ renderDiagnostico(el); };
+    /* El diagnóstico principal vive en script.js e integra el grafo de
+       habilidades. Este de aquí evalúa por materias y va en su propia
+       ruta, para que no se pisen y no dependa del orden de carga. */
+    ui.views.diagmaterias = function(el){ renderDiagnostico(el); };
 
     /* ══════════════════════════════════════════════
        SIMULACRO ENGINE

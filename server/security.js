@@ -55,13 +55,15 @@ function applySecurityHeaders(res, isHtml = false) {
     res.setHeader(
       'Content-Security-Policy',
       "default-src 'self'; " +
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com; " +
+      // cdn.jsdelivr.net sirve Three.js (avatares 3D) y la librería de Supabase (cuentas).
+      // cdnjs.cloudflare.com sirve pdf.js. Sin ellos la página pierde avatares, cuentas y PDF.
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
       "font-src 'self' https://fonts.gstatic.com data:; " +
       "img-src 'self' data: blob: https:; " +
-      "connect-src 'self' https://*.supabase.co https://generativelanguage.googleapis.com https://checkout.wompi.co https://production.wompi.co https://sandbox.wompi.co; " +
+      "connect-src 'self' https://*.supabase.co https://generativelanguage.googleapis.com https://checkout.wompi.co https://production.wompi.co https://sandbox.wompi.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
       "media-src 'self' blob:; " +
-      "worker-src 'self' blob:;"
+      "worker-src 'self' blob: https://cdnjs.cloudflare.com;"
     );
   }
 }
