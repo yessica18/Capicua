@@ -124,7 +124,7 @@
 </style>
 <script>window.CAPICUA_THREE_URL='vendor/three.min.js?v=0.149';window.CAPICUA_CHUNKS={extra:'script-extra.js?v=2.0.0',w3d:'script-3d.js?v=2.1.0'};</script>
 <link rel="stylesheet" href="capicua-plus.css?v=2.1.0">
-<script src="script.js?v=2.5.0" defer></script>
+<script src="script.js?v=2.6.0" defer></script>
 <script src="capicua-plus.js?v=2.1.0" defer></script>
 <link rel="stylesheet" href="capicua-members.css?v=2.1.0">
 <script src="capicua-members.js?v=2.3.0" defer></script>
@@ -145,6 +145,57 @@
 <link rel="canonical" href="https://capicua.tech/">
 </head>
 <body>
+<style>
+#boot{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 32%,#2d1b6e 0%,#180d46 52%,#0b0526 100%);transition:opacity .55s ease,visibility .55s ease}
+#boot.off{opacity:0;visibility:hidden;pointer-events:none}
+#boot .bt-in{display:flex;flex-direction:column;align-items:center;text-align:center;padding:1rem}
+#boot .bt-logo{width:clamp(118px,26vmin,172px);height:auto;border-radius:50%;box-shadow:0 0 60px rgba(150,110,255,.55),0 0 120px rgba(90,60,200,.3);animation:btPulse 2s ease-in-out infinite}
+@keyframes btPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+#boot .bt-name{margin:1.1rem 0 .15rem;font:800 clamp(1.5rem,5.4vmin,2.2rem)/1 ui-rounded,"Segoe UI",system-ui,sans-serif;letter-spacing:.16em;color:#fff;text-shadow:0 2px 22px rgba(140,100,255,.6)}
+#boot .bt-sub{margin:0;font:500 .82rem/1.3 system-ui,sans-serif;letter-spacing:.09em;color:#c6b4ff;opacity:.9}
+#boot .bt-track{position:relative;width:min(300px,76vw);height:74px;margin-top:1.5rem}
+#boot .bt-bar{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.12)}
+#boot .bt-bar::after{content:"";position:absolute;top:0;bottom:0;width:42%;border-radius:3px;background:linear-gradient(90deg,transparent,#8b6cff,#f4b6f7,transparent);animation:btBar 1.5s linear infinite}
+@keyframes btBar{0%{left:-45%}100%{left:103%}}
+#boot .bt-run{position:absolute;bottom:2px;left:0;width:54px;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));animation:btRun 2.4s cubic-bezier(.42,0,.58,1) infinite,btHop .42s ease-in-out infinite alternate}
+@keyframes btRun{0%{left:-16%}100%{left:100%}}
+@keyframes btHop{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-9px) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-run,#boot .bt-bar::after{animation:none}#boot .bt-run{left:42%}}
+</style>
+<div id="boot" role="status" aria-label="Cargando CAPICÚA">
+  <div class="bt-in">
+    <img class="bt-logo" src="marca/capi-logo.png" width="172" height="172" alt="" fetchpriority="high">
+    <p class="bt-name">CAPICÚA</p>
+    <p class="bt-sub">El universo del saber</p>
+    <div class="bt-track" aria-hidden="true">
+      <img class="bt-run" src="marca/capi-running.png" alt="">
+      <i class="bt-bar"></i>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('boot'); if(!b) return;
+  var t0=Date.now(), done=false;
+  function hide(){
+    if(done) return; done=true;
+    var wait=Math.max(0,700-(Date.now()-t0));
+    setTimeout(function(){ b.classList.add('off'); setTimeout(function(){ b.remove(); },700); },wait);
+  }
+  // listo cuando la app pinta su primera vista, o cuando termina de cargar
+  var view=document.getElementById('view');
+  if(view&&view.children.length) hide();
+  try{
+    var mo=new MutationObserver(function(){
+      var v=document.getElementById('view');
+      if((v&&v.children.length)||document.documentElement.classList.contains('shell')){ mo.disconnect(); hide(); }
+    });
+    mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  }catch(e){}
+  addEventListener('load',function(){ setTimeout(hide,400); });
+  setTimeout(hide,9000); // red muy lenta: nunca dejar la pantalla pegada
+})();
+</script>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Te damos la bienvenida a CAPICÚA">
   <canvas class="ib-stars" aria-hidden="true"></canvas>
   <div class="ib-orbit" aria-hidden="true"><span style="--r:34vmin;animation-duration:26s;animation-delay:-0s">π</span><span style="--r:42vmin;animation-duration:29s;animation-delay:-3.1s">∑</span><span style="--r:50vmin;animation-duration:32s;animation-delay:-6.2s">∞</span><span style="--r:34vmin;animation-duration:35s;animation-delay:-9.3s">√</span><span style="--r:42vmin;animation-duration:38s;animation-delay:-12.4s">∫</span><span style="--r:50vmin;animation-duration:41s;animation-delay:-15.5s">θ</span><span style="--r:34vmin;animation-duration:44s;animation-delay:-18.6s">Δ</span><span style="--r:42vmin;animation-duration:47s;animation-delay:-21.7s">888</span><span style="--r:50vmin;animation-duration:50s;animation-delay:-24.8s">φ</span><span style="--r:34vmin;animation-duration:53s;animation-delay:-27.900000000000002s">x²</span></div>
